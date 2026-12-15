@@ -92,36 +92,36 @@ INSERT INTO book_author (isbn, author_id) VALUES
 
 -- 6. Accounts (1 admin + 7 customers so Top-5 Customers report filters & ranks)
 INSERT INTO account (account_id, username, password_hash, first_name, last_name, email, phone, shipping_address, role) VALUES
-    (1, 'admin',
-        'pbkdf2_sha256$260000$9e579609534adb8c66c7f99060aae222$356b57091650b69a4855bfa509260dfcc74b5691703f73e095d5544d613b6b45',
+    (1, 'admin', -- password: Admin123!
+        '$argon2id$v=19$m=65536,t=3,p=4$UqS7GGX5uQ0zyUlYG+9YlQ$A2Oku3QWm0Dcqo7s+7gmq5tDfelfWi7O8puqhQFeGxA',
         'System', 'Admin', 'admin@bookstore.edu', NULL, NULL, 'admin'),
 
-    (2, 'omar',
-        'pbkdf2_sha256$260000$94bc7e1380f5f16245f204d7e47bb9b2$265b382da88976a07873d8dfc024892e82c824ba370420632c71645c4cdf7abd',
+    (2, 'omar', -- password: Customer123!
+        '$argon2id$v=19$m=65536,t=3,p=4$rs/OrTqb2fVp0laIkrIerQ$Icp5BnNg0ZN9DdH3H+gvnaoLU7U4VoIectsSg1rLJWQ',
         'Omar', 'Hassan', 'omar.hassan@example.com', '+20 100 111 2233', '14 Fouad St, Alexandria, Egypt', 'customer'),
 
     (3, 'sara',
-        'pbkdf2_sha256$260000$94bc7e1380f5f16245f204d7e47bb9b2$265b382da88976a07873d8dfc024892e82c824ba370420632c71645c4cdf7abd',
+        '$argon2id$v=19$m=65536,t=3,p=4$rs/OrTqb2fVp0laIkrIerQ$Icp5BnNg0ZN9DdH3H+gvnaoLU7U4VoIectsSg1rLJWQ',
         'Sara', 'Nabil', 'sara.nabil@example.com', '+20 101 222 3344', '22 Smouha Blvd, Alexandria, Egypt', 'customer'),
 
     (4, 'karim',
-        'pbkdf2_sha256$260000$94bc7e1380f5f16245f204d7e47bb9b2$265b382da88976a07873d8dfc024892e82c824ba370420632c71645c4cdf7abd',
+        '$argon2id$v=19$m=65536,t=3,p=4$rs/OrTqb2fVp0laIkrIerQ$Icp5BnNg0ZN9DdH3H+gvnaoLU7U4VoIectsSg1rLJWQ',
         'Karim', 'Adel', 'karim.adel@example.com', '+20 102 333 4455', '8 Stanley Corniche, Alexandria, Egypt', 'customer'),
 
     (5, 'nadia',
-        'pbkdf2_sha256$260000$94bc7e1380f5f16245f204d7e47bb9b2$265b382da88976a07873d8dfc024892e82c824ba370420632c71645c4cdf7abd',
+        '$argon2id$v=19$m=65536,t=3,p=4$rs/OrTqb2fVp0laIkrIerQ$Icp5BnNg0ZN9DdH3H+gvnaoLU7U4VoIectsSg1rLJWQ',
         'Nadia', 'Fathy', 'nadia.fathy@example.com', '+20 103 444 5566', '5 Gleem St, Alexandria, Egypt', 'customer'),
 
     (6, 'tarek',
-        'pbkdf2_sha256$260000$94bc7e1380f5f16245f204d7e47bb9b2$265b382da88976a07873d8dfc024892e82c824ba370420632c71645c4cdf7abd',
+        '$argon2id$v=19$m=65536,t=3,p=4$rs/OrTqb2fVp0laIkrIerQ$Icp5BnNg0ZN9DdH3H+gvnaoLU7U4VoIectsSg1rLJWQ',
         'Tarek', 'Mansour', 'tarek.mansour@example.com', '+20 104 555 6677', '31 Roushdy St, Alexandria, Egypt', 'customer'),
 
     (7, 'mona',
-        'pbkdf2_sha256$260000$94bc7e1380f5f16245f204d7e47bb9b2$265b382da88976a07873d8dfc024892e82c824ba370420632c71645c4cdf7abd',
+        '$argon2id$v=19$m=65536,t=3,p=4$rs/OrTqb2fVp0laIkrIerQ$Icp5BnNg0ZN9DdH3H+gvnaoLU7U4VoIectsSg1rLJWQ',
         'Mona', 'El-Sayed', 'mona.elsayed@example.com', '+20 105 666 7788', '19 Sporting St, Alexandria, Egypt', 'customer'),
 
     (8, 'youssef',
-        'pbkdf2_sha256$260000$94bc7e1380f5f16245f204d7e47bb9b2$265b382da88976a07873d8dfc024892e82c824ba370420632c71645c4cdf7abd',
+        '$argon2id$v=19$m=65536,t=3,p=4$rs/OrTqb2fVp0laIkrIerQ$Icp5BnNg0ZN9DdH3H+gvnaoLU7U4VoIectsSg1rLJWQ',
         'Youssef', 'Ibrahim', 'youssef.ibrahim@example.com', '+20 106 777 8899', '77 Sidi Gaber St, Alexandria, Egypt', 'customer');
 
 -- 7. Historical Sales (spanning >3 months and within last 3 months)

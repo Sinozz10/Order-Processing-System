@@ -17,7 +17,7 @@ services:
       - mysql_data:/var/lib/mysql
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./database/triggers.sql:/docker-entrypoint-initdb.d/02_triggers.sql:ro
-      - ./database/seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_dev_password}"]
       interval: 5s
@@ -25,20 +25,27 @@ services:
       retries: 15
       start_period: 15s
 
-  # Uncomment once FastAPI backend & Dockerfile are added:
-  # backend:
-  #   build: ./backend
-  #   restart: unless-stopped
-  #   env_file:
-  #     - ./backend/.env
-  #   environment:
-  #     DB_HOST: db
-  #     DB_PORT: 3306
-  #   ports:
-  #     - "${APP_PORT:-8000}:8000"
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-order_processing}
+      DB_USER: ${DB_USER:-bookstore_user}
+      DB_PASSWORD: ${DB_PASSWORD:-bookstore_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-at-least-32-bytes-long}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - ./backend/app:/app/app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    depends_on:
+      db:
+        condition: service_healthy
 
   # Uncomment once frontend is added:
   # frontend:
