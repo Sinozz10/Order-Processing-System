@@ -3,18 +3,22 @@ CREATE TABLE publisher (
     name         VARCHAR(150) NOT NULL UNIQUE,
     address      VARCHAR(255) NOT NULL,
     phone        VARCHAR(20)  NOT NULL,
-    CONSTRAINT chk_publisher_phone CHECK (phone REGEXP '^[0-9+() -]{7,20}$')
+    CONSTRAINT chk_publisher_phone CHECK (phone REGEXP '^[0-9+() -]{7,20}$' AND CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) BETWEEN 7 AND 15),
+    CONSTRAINT chk_publisher_name CHECK (TRIM(name) <> ''),
+    CONSTRAINT chk_publisher_address CHECK (TRIM(address) <> '')
 );
 
 CREATE TABLE category (
     category_id TINYINT PRIMARY KEY,
-    name        VARCHAR(20) NOT NULL UNIQUE
+    name        VARCHAR(20) NOT NULL UNIQUE,
+    CONSTRAINT chk_category_name CHECK (name IN ('Science','Art','Religion','History','Geography'))
 );
 
 CREATE TABLE author (
     author_id INT AUTO_INCREMENT PRIMARY KEY,
     name      VARCHAR(150) NOT NULL,
-    INDEX idx_author_name (name)
+    INDEX idx_author_name (name),
+    CONSTRAINT chk_author_name CHECK (TRIM(name) <> '')
 );
 
 CREATE TABLE book (
@@ -33,6 +37,7 @@ CREATE TABLE book (
     CONSTRAINT chk_book_year      CHECK (publication_year BETWEEN 1450 AND 2100),
     CONSTRAINT fk_book_publisher  FOREIGN KEY (publisher_id) REFERENCES publisher(publisher_id),
     CONSTRAINT fk_book_category   FOREIGN KEY (category_id)  REFERENCES category(category_id),
+    CONSTRAINT chk_book_title CHECK (TRIM(title) <> ''),
     INDEX idx_book_title (title)
 );
 
@@ -54,9 +59,18 @@ CREATE TABLE account (
     phone            VARCHAR(20),
     shipping_address VARCHAR(255),
     role             ENUM('customer','admin') NOT NULL DEFAULT 'customer',
-    CONSTRAINT chk_account_email CHECK (email LIKE '%_@_%.__%'),
+    CONSTRAINT chk_account_email CHECK (email REGEXP '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$'),
     CONSTRAINT chk_account_customer_info CHECK (
-        role = 'admin' OR (phone IS NOT NULL AND shipping_address IS NOT NULL))
+        role = 'admin' OR (
+            phone IS NOT NULL AND 
+            shipping_address IS NOT NULL AND
+            TRIM(shipping_address) <> ''
+        )
+    ),
+    CONSTRAINT chk_account_phone CHECK (phone IS NULL OR (phone REGEXP '^[0-9+() -]{7,20}$' AND CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) BETWEEN 7 AND 15)),
+    CONSTRAINT chk_account_first_name CHECK (TRIM(first_name) <> ''),
+    CONSTRAINT chk_account_last_name CHECK (TRIM(last_name) <> ''),
+    CONSTRAINT chk_account_username CHECK (TRIM(username) <> '')
 );
 
 -- One cart per customer, so the cart is just its items.

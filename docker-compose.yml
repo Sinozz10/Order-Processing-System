@@ -1,0 +1,53 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_password}
+      MYSQL_DATABASE: ${DB_NAME:-order_processing}
+      MYSQL_USER: ${DB_USER:-bookstore_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-bookstore_dev_password}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --log-bin-trust-function-creators=1
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/triggers.sql:/docker-entrypoint-initdb.d/02_triggers.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_dev_password}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  # Uncomment once FastAPI backend & Dockerfile are added:
+  # backend:
+  #   build: ./backend
+  #   restart: unless-stopped
+  #   env_file:
+  #     - ./backend/.env
+  #   environment:
+  #     DB_HOST: db
+  #     DB_PORT: 3306
+  #   ports:
+  #     - "${APP_PORT:-8000}:8000"
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+
+  # Uncomment once frontend is added:
+  # frontend:
+  #   build: ./frontend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "${FRONTEND_PORT:-5173}:5173"
+  #   depends_on:
+  #     - backend
+
+volumes:
+  mysql_data:
