@@ -14,6 +14,7 @@ def get_conn():
     )
     try:
         yield conn
+        conn.commit()
     except Exception as e:
         conn.rollback()
         raise e
