@@ -1,5 +1,7 @@
 DELIMITER $$
---Example of a trigger that prevents negative stock quantity for books
+
+-- Example of a trigger that prevents negative stock quantity for books
+
 CREATE TRIGGER before_insert_book
 BEFORE UPDATE ON book
 FOR EACH ROW
