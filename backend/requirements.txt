@@ -1,8 +1,0 @@
-# Don't forget venv if ubuntu to install use pip
-
-fastapi
-uvicorn[standard]
-mysql-connector-python
-python-dotenv
-bcrypt
-pyjwt
