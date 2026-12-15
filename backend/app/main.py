@@ -2,7 +2,7 @@ import pymysql
 from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from app.routers import auth, books, cart, orders, reports
+from app.routers import auth, books, cart, checkout, orders, reports_sales, reports_catalog, reports_orders
 from app.db import get_conn
 
 app = FastAPI(title="Bookstore Order Processing API")
@@ -32,4 +32,7 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(books.router, prefix="/books", tags=["books"])
 app.include_router(cart.router, prefix="/cart", tags=["user cart"])
 app.include_router(orders.router, prefix="/orders", tags=["publisher orders"])
-app.include_router(reports.router, prefix="/reports", tags=["Admin reports"])
+app.include_router(checkout.router, tags=["checkout"])
+app.include_router(reports_sales.router,   prefix="/reports", tags=["Admin reports"])
+app.include_router(reports_catalog.router, prefix="/reports", tags=["Admin reports"])
+app.include_router(reports_orders.router,  prefix="/reports", tags=["Admin reports"])
