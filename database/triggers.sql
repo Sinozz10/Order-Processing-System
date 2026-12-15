@@ -1,7 +1,7 @@
 DELIMITER $$
 
-TRIGGER before_insert_book
-BEFORE INSERT ON book
+CREATE TRIGGER before_insert_book
+BEFORE UPDATE ON book
 FOR EACH ROW
 BEGIN
     IF NEW.stock_qty < 0 THEN
