@@ -22,6 +22,13 @@ def list_orders(conn=Depends(get_conn)):
 @router.post("/confirm/{order_id}",dependencies=[Depends(require_admin)])
 def confirm_order(order_id: int, conn=Depends(get_conn)):
     with conn.cursor() as cur:
+        cur.execute("SELECT status FROM publisher_order WHERE order_id = %s", (order_id,))
+        order = cur.fetchone()
+        if order is None:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if order["status"] == "Confirmed":
+            raise HTTPException(status_code=400, detail="Order is already confirmed")
+        
         cur.execute(
             """
             UPDATE publisher_order
