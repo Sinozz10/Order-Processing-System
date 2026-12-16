@@ -13,9 +13,9 @@ def list_unconfirmed_orders(conn=Depends(get_conn)):
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT *
+            SELECT order_id, isbn, quantity, order_date
             FROM publisher_order
-            WHERE status = 'unconfirmed'
+            WHERE status = 'Pending'
             ORDER BY order_date DESC
             """
         )
@@ -24,7 +24,7 @@ def list_unconfirmed_orders(conn=Depends(get_conn)):
 
 
 @router.get("/orders/book/{isbn}",dependencies=[Depends(require_admin)])
-def book_sales_report(isbn: str, conn=Depends(get_conn)):
+def book_orders_report(isbn: str, conn=Depends(get_conn)):
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -34,4 +34,4 @@ def book_sales_report(isbn: str, conn=Depends(get_conn)):
             """,
             (isbn,),
         )
-        return cur.fetchall()
+        return cur.fetchone()

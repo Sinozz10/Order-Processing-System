@@ -1,25 +1,30 @@
-from fastapi import APIRouter,Depends
+from fastapi import APIRouter,Depends,HTTPException
 from app.db import get_conn
 from app.deps import require_admin
+from datetime import date
 
 router = APIRouter()
 
 
+@router.get("/sales", dependencies=[Depends(require_admin)])
+def sales_report(start: date, end: date, conn=Depends(get_conn)):
+    if end < start:
+        raise HTTPException(status_code=400, detail="'end' must be on or after 'start'")
 
-@router.get("/sales/{start}/{end}",dependencies=[Depends(require_admin)])
-def sales_report(start: str, end: str, conn=Depends(get_conn)):
     with conn.cursor() as cur:
         cur.execute(
             """
-            select COALESCE(sum(si.quantity),0) as total_quantity, COALESCE(sum(si.quantity*si.unit_price),0) as total_sales
-            from sale s
-            join sale_item si ON s.sale_id = si.sale_id
-            WHERE s.sale_date >= %s 
-            AND s.sale_date < %s;
+            SELECT
+                COALESCE(SUM(si.quantity), 0) AS total_quantity,
+                COALESCE(SUM(si.quantity * si.unit_price), 0) AS total_sales
+            FROM sale s
+            JOIN sale_item si ON s.sale_id = si.sale_id
+            WHERE s.sale_date >= %s
+            AND s.sale_date < DATE_ADD(%s, INTERVAL 1 DAY)
             """,
             (start, end),
         )
-        return cur.fetchall()
+        return cur.fetchone()
 
 
 

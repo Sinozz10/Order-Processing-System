@@ -11,7 +11,13 @@ def top_books_by_category(category_id: int, conn=Depends(get_conn)):
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT b.isbn, b.title, COALESCE(SUM(si.quantity), 0) AS total_quantity_sold
+            select b.isbn, b.title, COALESCE(sum(si.quantity),0) as total_sales
+            from book b
+            join sale_item si on b.isbn = si.isbn
+            where b.category_id = %s
+            GROUP BY b.isbn,b.title
+            ORDER BY sum(si.quantity) DESC
+            LIMIT 3;
             """,
             (category_id,),
         )
