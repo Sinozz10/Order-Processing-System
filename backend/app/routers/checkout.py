@@ -76,7 +76,7 @@ def checkout(checkout_request: CheckoutRequest, current_user = Depends(require_c
         if not result:
             raise HTTPException(status_code=400, detail="Cart is empty")
         for item in result:
-            if item['quantity'] > item['stock_qty']:
+            if item['quantity'] >= item['stock_qty']:
                 raise HTTPException(status_code=400, detail=f"Not enough stock for {item['title']}")
 
         cur.execute("""INSERT INTO SALE (account_id, card_last4) VALUES (%s, %s)""", (account_id, checkout_request.card_number[-4:]))
