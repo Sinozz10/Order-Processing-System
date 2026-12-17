@@ -27,48 +27,48 @@ def get_cart_items(current_user=Depends(require_customer), conn=Depends(get_conn
 
 
 
-    # checks that the book exists
-    # checks that the quantity requested does not exceed the stock quantity
-    # if the book is already in the cart, it increments the quantity 
-    # other wise inesrts into the cart_item 
-    @router.post("/{isbn}")
-    def add_to_cart(
-        isbn: str,
-        quantity: int = Query(default=1, gt=0),
-        current_user=Depends(require_customer),
-        conn=Depends(get_conn),
-    ):
-        account_id = current_user["account_id"]
-        with conn.cursor() as cur:
-            cur.execute("SELECT stock_qty FROM book WHERE isbn = %s", (isbn,))
-            book = cur.fetchone()
-            if book is None:
-                raise HTTPException(status_code=404, detail="Book not found")
+# checks that the book exists
+# checks that the quantity requested does not exceed the stock quantity
+# if the book is already in the cart, it increments the quantity 
+# other wise inesrts into the cart_item 
+@router.post("/{isbn}")
+def add_to_cart(
+    isbn: str,
+    quantity: int = Query(default=1, gt=0),
+    current_user=Depends(require_customer),
+    conn=Depends(get_conn),
+):
+    account_id = current_user["account_id"]
+    with conn.cursor() as cur:
+        cur.execute("SELECT stock_qty FROM book WHERE isbn = %s", (isbn,))
+        book = cur.fetchone()
+        if book is None:
+            raise HTTPException(status_code=404, detail="Book not found")
 
-            cur.execute(
-                "SELECT quantity FROM cart_item WHERE account_id = %s AND isbn = %s",
-                (account_id, isbn),
+        cur.execute(
+            "SELECT quantity FROM cart_item WHERE account_id = %s AND isbn = %s",
+            (account_id, isbn),
+        )
+        existing_item = cur.fetchone()
+        new_quantity = (existing_item["quantity"] if existing_item else 0) + quantity
+
+        if new_quantity > book["stock_qty"]:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Only {book['stock_qty']} copies available in stock",
             )
-            existing_item = cur.fetchone()
-            new_quantity = (existing_item["quantity"] if existing_item else 0) + quantity
 
-            if new_quantity > book["stock_qty"]:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Only {book['stock_qty']} copies available in stock",
-                )
-
-            if existing_item:
-                cur.execute(
-                    "UPDATE cart_item SET quantity = %s WHERE account_id = %s AND isbn = %s",
-                    (new_quantity, account_id, isbn),
-                )
-            else:
-                cur.execute(
-                    "INSERT INTO cart_item (account_id, isbn, quantity) VALUES (%s, %s, %s)",
-                    (account_id, isbn, quantity),
-                )
-            return {"message": "Item added to cart", "quantity": new_quantity}
+        if existing_item:
+            cur.execute(
+                "UPDATE cart_item SET quantity = %s WHERE account_id = %s AND isbn = %s",
+                (new_quantity, account_id, isbn),
+            )
+        else:
+            cur.execute(
+                "INSERT INTO cart_item (account_id, isbn, quantity) VALUES (%s, %s, %s)",
+                (account_id, isbn, quantity),
+            )
+        return {"message": "Item added to cart", "quantity": new_quantity}
     
 
 
