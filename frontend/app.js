@@ -1,5 +1,13 @@
 const API_BASE = "http://localhost:8000";
 const TOKEN_KEY = "betweenPagesToken";
+const PREVIEW_ADMIN = new URLSearchParams(window.location.search).get("preview") === "admin";
+
+// Sample records for the ?preview=admin screen. They are never sent to the API.
+const previewBooks = [
+  { isbn: "9780123456789", title: "The Quiet Garden", price: 280, stock_qty: 12 },
+  { isbn: "9780987654321", title: "Maps for the Restless", price: 340, stock_qty: 2 },
+  { isbn: "9781234509876", title: "A Small History of Light", price: 415, stock_qty: 0 },
+];
 
 const state = {
   token: localStorage.getItem(TOKEN_KEY),
@@ -99,6 +107,12 @@ async function loadBooks(search = "") {
   const message = $("#catalog-message");
   message.classList.add("hidden");
   $("#book-grid").innerHTML = '<div class="empty-state">Looking through the shelves…</div>';
+  if (PREVIEW_ADMIN) {
+    const query = search.toLowerCase();
+    state.books = previewBooks.filter((book) => !query || book.title.toLowerCase().includes(query) || book.isbn.includes(query));
+    renderBooks(state.books);
+    return;
+  }
   try {
     const query = search ? `?search=${encodeURIComponent(search)}` : "";
     state.books = await api(`/books${query}`);
@@ -177,10 +191,9 @@ async function loadInventory() {
   const panel = $("#admin-inventory");
   panel.innerHTML = '<div class="empty-panel">Loading inventory…</div>';
   try {
-    const [books, lowStock] = await Promise.all([
-      api("/books"),
-      api("/books/low-stock"),
-    ]);
+    const [books, lowStock] = PREVIEW_ADMIN
+      ? [previewBooks, previewBooks.filter((book) => book.stock_qty <= 3)]
+      : await Promise.all([api("/books"), api("/books/low-stock")]);
     const stockUnits = books.reduce((sum, book) => sum + Number(book.stock_qty), 0);
     const lowISBNs = new Set(lowStock.map((book) => book.isbn));
     const rows = books.map((book) => `
@@ -189,7 +202,7 @@ async function loadInventory() {
         <td>${money(book.price)}</td>
         <td>${Number(book.stock_qty)}</td>
         <td><span class="status-pill ${lowISBNs.has(book.isbn) ? "low" : ""}">${lowISBNs.has(book.isbn) ? "Low stock" : "Healthy"}</span></td>
-        <td><button class="button button-small button-danger" data-delete-book="${safe(book.isbn)}">Remove</button></td>
+        <td>${PREVIEW_ADMIN ? '<span class="muted">Preview only</span>' : `<button class="button button-small button-danger" data-delete-book="${safe(book.isbn)}">Remove</button>`}</td>
       </tr>`).join("");
 
     panel.innerHTML = `
@@ -198,7 +211,8 @@ async function loadInventory() {
         <div class="stat-card"><span>Copies on hand</span><strong>${stockUnits}</strong></div>
         <div class="stat-card"><span>Need a restock</span><strong>${lowStock.length}</strong></div>
       </div>
-      <div class="panel-toolbar"><h2>Book inventory</h2><button class="button button-dark" id="new-book-button">Add a book</button></div>
+      ${PREVIEW_ADMIN ? '<div class="notice">Admin preview · sample data only · changes are not saved</div>' : ""}
+      <div class="panel-toolbar"><h2>Book inventory</h2><button class="button button-dark" id="new-book-button" ${PREVIEW_ADMIN ? "disabled" : ""}>Add a book</button></div>
       <div class="table-card"><table><thead><tr><th>Book</th><th>Price</th><th>Copies</th><th>Status</th><th></th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5">No books have been added yet.</td></tr>'}</tbody></table></div>`;
   } catch (error) {
@@ -225,7 +239,12 @@ async function loadPublisherOrders() {
   const panel = $("#admin-publisher-orders");
   panel.innerHTML = '<div class="empty-panel">Loading publisher orders…</div>';
   try {
-    const orders = await api("/orders");
+    const orders = PREVIEW_ADMIN
+      ? [
+          { order_id: 14, isbn: "9780987654321", quantity: 18, order_date: "2026-12-12", status: "Pending" },
+          { order_id: 13, isbn: "9781234509876", quantity: 10, order_date: "2026-12-08", status: "Confirmed" },
+        ]
+      : await api("/orders");
     const rows = orders.map((order) => `
       <tr>
         <td><strong>#${Number(order.order_id)}</strong></td>
@@ -233,9 +252,9 @@ async function loadPublisherOrders() {
         <td>${Number(order.quantity)}</td>
         <td>${new Date(order.order_date).toLocaleDateString()}</td>
         <td><span class="status-pill ${order.status === "Pending" ? "pending" : ""}">${safe(order.status)}</span></td>
-        <td>${order.status === "Pending" ? `<button class="button button-small button-dark" data-confirm-order="${Number(order.order_id)}">Confirm</button>` : "—"}</td>
+        <td>${order.status === "Pending" ? (PREVIEW_ADMIN ? '<span class="muted">Preview only</span>' : `<button class="button button-small button-dark" data-confirm-order="${Number(order.order_id)}">Confirm</button>`) : "—"}</td>
       </tr>`).join("");
-    panel.innerHTML = `<div class="panel-toolbar"><h2>Publisher orders</h2></div><div class="table-card"><table><thead><tr><th>Order</th><th>ISBN</th><th>Quantity</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6">No publisher orders yet.</td></tr>'}</tbody></table></div>`;
+    panel.innerHTML = `${PREVIEW_ADMIN ? '<div class="notice">Admin preview · sample data only · changes are not saved</div>' : ""}<div class="panel-toolbar"><h2>Publisher orders</h2></div><div class="table-card"><table><thead><tr><th>Order</th><th>ISBN</th><th>Quantity</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6">No publisher orders yet.</td></tr>'}</tbody></table></div>`;
   } catch (error) {
     panel.innerHTML = `<div class="empty-panel">${safe(error.message)}</div>`;
   }
@@ -250,21 +269,26 @@ function renderReports() {
         <form id="sales-report-form">
           <label>From<input name="start" type="date" required /></label>
           <label>To<input name="end" type="date" required /></label>
-          <button class="button button-dark button-small">View report</button>
+          <button class="button button-dark button-small" ${PREVIEW_ADMIN ? "disabled" : ""}>View report</button>
         </form><div class="report-result" id="sales-report-result"></div>
       </section>
       <section class="report-card">
-        <h3>Top customers</h3><button class="button button-outline button-small" id="top-customers-button">Load report</button>
-        <div class="report-result" id="top-customers-result"></div>
+        <h3>Top customers</h3><button class="button button-outline button-small" id="top-customers-button" ${PREVIEW_ADMIN ? "disabled" : ""}>Load report</button>
+        <div class="report-result" id="top-customers-result">${PREVIEW_ADMIN ? "Reports will appear here when connected to the API." : ""}</div>
       </section>
       <section class="report-card">
         <h3>Best sellers by category</h3>
         <form id="category-report-form">
           <label>Category<select name="category_id" required><option value="">Choose category</option></select></label>
-          <button class="button button-dark button-small">View report</button>
+          <button class="button button-dark button-small" ${PREVIEW_ADMIN ? "disabled" : ""}>View report</button>
         </form><div class="report-result" id="category-report-result"></div>
       </section>
     </div>`;
+  if (PREVIEW_ADMIN) {
+    $("#category-report-form").elements.category_id.innerHTML = '<option value="">Connect the API to load categories</option>';
+    $("#category-report-result").textContent = "Reports will appear here when connected to the API.";
+    return;
+  }
   api("/books/categories").then((categories) => {
     $("#category-report-form").elements.category_id.innerHTML = '<option value="">Choose category</option>' + categories.map((item) => `<option value="${Number(item.category_id)}">${safe(item.name)}</option>`).join("");
   }).catch((error) => { $("#category-report-result").textContent = error.message; });
@@ -467,6 +491,11 @@ async function refreshCartCount() {
 
 async function start() {
   await loadBooks();
+  if (PREVIEW_ADMIN) {
+    setAccount({ first_name: "Admin", username: "admin", role: "admin" });
+    switchView("admin");
+    return;
+  }
   if (state.token) {
     try {
       setAccount(await api("/auth/me"));
