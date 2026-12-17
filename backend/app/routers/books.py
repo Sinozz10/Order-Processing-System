@@ -329,11 +329,22 @@ def get_book_authors(isbn: str, conn=Depends(get_conn)):
 def remove_author_from_book(isbn: str, author_id: int, conn=Depends(get_conn)):
     with conn.cursor() as cur:
         cur.execute(
+            "SELECT author_id FROM book_author WHERE isbn = %s FOR UPDATE",
+            (isbn,),
+        )
+        linked_ids = [row["author_id"] for row in cur.fetchall()]
+        if author_id not in linked_ids:
+            raise HTTPException(status_code=404, detail="Author link not found")
+        if len(linked_ids) <= 1:
+            raise HTTPException(
+                status_code=400,
+                detail="A book must have at least one author",
+            )
+
+        cur.execute(
             "DELETE FROM book_author WHERE isbn = %s AND author_id = %s",
             (isbn, author_id),
         )
-        if cur.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Author link not found")
 
     return {"message": "Author unlinked from book"}
 

@@ -37,9 +37,8 @@ def confirm_order(order_id: int, conn=Depends(get_conn)):
         if order["status"] != "Pending":
             raise HTTPException(status_code=400, detail="Order is already confirmed")
 
-        # Lock target book row before updating
-        cur.execute("SELECT isbn FROM book WHERE isbn = %s FOR UPDATE", (order["isbn"],))
-
+        # Stock is incremented automatically by trg_publisher_order_after_update
+        # when status transitions from 'Pending' to 'Confirmed'.
         cur.execute(
             """
             UPDATE publisher_order
@@ -47,16 +46,6 @@ def confirm_order(order_id: int, conn=Depends(get_conn)):
             WHERE order_id = %s
             """,
             (order_id,),
-        )
-        # Keep UPDATE book free of any JOIN on publisher_order so MySQL does not
-        # hit Error 1442 when the AFTER UPDATE reorder trigger on book exists.
-        cur.execute(
-            """
-            UPDATE book
-            SET stock_qty = stock_qty + %s
-            WHERE isbn = %s
-            """,
-            (order["quantity"], order["isbn"]),
         )
 
     return {
