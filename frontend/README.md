@@ -13,6 +13,8 @@ A small vanilla HTML, CSS, and JavaScript frontend for the bookstore API. It has
 
 3. Open `http://localhost:5173` in a browser.
 
+To preview the admin layout without starting the API, open `http://localhost:5173/?preview=admin`. That page uses sample data and disables actions that would change the database.
+
 The API address is set near the top of `app.js` in `API_BASE`. The API needs to allow `http://localhost:5173` in its CORS settings. The backend's sample CORS settings already include this origin.
 
 The checkout screen is for the class project API only. It does not take a real payment; the backend keeps only the last four card digits.
