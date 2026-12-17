@@ -37,6 +37,7 @@ button { cursor: pointer; }
 .button-small { min-height: 35px; padding: 0 14px; font-size: 11px; }
 .button-light { border-color: var(--line); background: var(--white); color: var(--ink); }
 .button-danger { border-color: #ead8d0; background: #fff9f6; color: #9d4b32; }
+.button:disabled { cursor: not-allowed; opacity: .55; transform: none; }
 
 .hero { min-height: 440px; display: grid; grid-template-columns: 1fr 1fr; padding: 64px 12% 50px; overflow: hidden; background: #eeeae0; }
 .hero-copy { align-self: center; padding-bottom: 8px; }
