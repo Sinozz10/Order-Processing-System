@@ -114,13 +114,13 @@
     <dialog id="book-dialog" class="dialog dialog-wide">
       <form id="book-form" method="dialog">
         <button class="dialog-close" type="button" data-close="book-dialog" aria-label="Close">×</button>
-        <p class="eyebrow">Add to the collection</p><h2>New book</h2>
+        <p class="eyebrow" id="book-eyebrow">Add to the collection</p><h2 id="book-heading">New book</h2>
         <div class="form-grid">
           <label class="full-width">Title<input name="title" maxlength="255" required /></label>
           <label>ISBN (13 digits)<input name="isbn" inputmode="numeric" pattern="[0-9]{13}" minlength="13" maxlength="13" required /></label>
           <label>Publication year<input name="publication_year" type="number" min="1450" max="2100" required /></label>
           <label>Price<input name="price" type="number" min="0.01" step="0.01" required /></label>
-          <label>Starting stock<input name="stock_qty" type="number" min="0" value="10" required /></label>
+          <label><span id="stock-label">Starting stock</span><input name="stock_qty" type="number" min="0" value="10" required /></label>
           <label>Low stock threshold<input name="threshold" type="number" min="0" value="5" required /></label>
           <label>Category<select name="category_id" required><option value="">Choose category</option></select></label>
           <div class="field-group">
@@ -159,7 +159,7 @@
           </div>
         </div>
         <p class="form-error" id="book-error" role="alert"></p>
-        <button class="button button-dark full-button">Save book</button>
+        <button class="button button-dark full-button" id="book-submit">Save book</button>
       </form>
     </dialog>
 
