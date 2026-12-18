@@ -4,9 +4,9 @@ const PREVIEW_ADMIN = new URLSearchParams(window.location.search).get("preview")
 
 // Sample records for the ?preview=admin screen. They are never sent to the API.
 const previewBooks = [
-  { isbn: "9780123456789", title: "The Quiet Garden", price: 280, stock_qty: 12 },
-  { isbn: "9780987654321", title: "Maps for the Restless", price: 340, stock_qty: 2 },
-  { isbn: "9781234509876", title: "A Small History of Light", price: 415, stock_qty: 0 },
+  { isbn: "9780123456789", title: "The Quiet Garden", price: 280, stock_qty: 12, threshold: 5 },
+  { isbn: "9780987654321", title: "Maps for the Restless", price: 340, stock_qty: 2, threshold: 5 },
+  { isbn: "9781234509876", title: "A Small History of Light", price: 415, stock_qty: 0, threshold: 3 },
 ];
 
 const state = {
@@ -16,6 +16,11 @@ const state = {
   cartCount: 0,
   searchTimer: null,
   authMode: "login",
+  // This will hold the inventory data for the admin panel
+  inventory: [],
+  inventorySearch: "",
+  inventoryTimer: null,
+  editingIsbn: null, 
 };
 
 const colors = ["#536d5d", "#bc7155", "#d0a15d", "#566a7e", "#8d6e70", "#61745d"];
@@ -212,35 +217,114 @@ async function loadMyOrders() {
   }
 }
 
+const isLowStock = (book) => Number(book.stock_qty) < Number(book.threshold); 
+
+//replinmshment orders
 async function loadInventory() {
   const panel = $("#admin-inventory");
   panel.innerHTML = '<div class="empty-panel">Loading inventory…</div>';
   try {
-    const [books, lowStock] = PREVIEW_ADMIN
-      ? [previewBooks, previewBooks.filter((book) => book.stock_qty <= 3)]
-      : await Promise.all([api("/books"), api("/books/low-stock")]);
+    const books = PREVIEW_ADMIN ? previewBooks : await api("/books");
     const stockUnits = books.reduce((sum, book) => sum + Number(book.stock_qty), 0);
-    const lowISBNs = new Set(lowStock.map((book) => book.isbn));
-    const rows = books.map((book) => `
-      <tr>
-        <td><strong>${safe(book.title)}</strong><br /><small>${safe(book.isbn)}</small></td>
-        <td>${money(book.price)}</td>
-        <td>${Number(book.stock_qty)}</td>
-        <td><span class="status-pill ${lowISBNs.has(book.isbn) ? "low" : ""}">${lowISBNs.has(book.isbn) ? "Low stock" : "Healthy"}</span></td>
-      </tr>`).join("");
+    const lowCount = books.filter(isLowStock).length;
 
     panel.innerHTML = `
       <div class="stats-grid">
         <div class="stat-card"><span>Book titles</span><strong>${books.length}</strong></div>
         <div class="stat-card"><span>Copies on hand</span><strong>${stockUnits}</strong></div>
-        <div class="stat-card"><span>Need a restock</span><strong>${lowStock.length}</strong></div>
+        <div class="stat-card"><span>Need a restock</span><strong>${lowCount}</strong></div>
       </div>
       ${PREVIEW_ADMIN ? '<div class="notice">Admin preview · sample data only · changes are not saved</div>' : ""}
-      <div class="panel-toolbar"><h2>Book inventory</h2><button class="button button-dark" id="new-book-button" ${PREVIEW_ADMIN ? "disabled" : ""}>Add a book</button></div>
-      <div class="table-card"><table><thead><tr><th>Book</th><th>Price</th><th>Copies</th><th>Status</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="4">No books have been added yet.</td></tr>'}</tbody></table></div>`;
+      <div class="panel-toolbar">
+        <h2>Book inventory</h2>
+        <div class="toolbar-actions">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="inventory-search" type="search" placeholder="Title, ISBN, author, publisher or category" aria-label="Search the inventory" value="${safe(state.inventorySearch)}" ${PREVIEW_ADMIN ? "disabled" : ""} />
+          </label>
+          <button class="button button-dark" id="new-book-button" ${PREVIEW_ADMIN ? "disabled" : ""}>Add a book</button>
+        </div>
+      </div>
+      <div class="table-card"><table>
+        <thead><tr><th>Book</th><th>Price</th><th>Copies</th><th>Threshold</th><th>Status</th><th>Stock and details</th></tr></thead>
+        <tbody id="inventory-rows"></tbody>
+      </table></div>`;
+
+    if (state.inventorySearch && !PREVIEW_ADMIN) await searchInventory(state.inventorySearch);
+    else renderInventoryRows(books);
   } catch (error) {
     panel.innerHTML = `<div class="empty-panel">${safe(error.message)}</div>`;
+  }
+}
+
+function renderInventoryRows(books) {
+  state.inventory = books;
+  const body = $("#inventory-rows");
+  if (!body) return;
+  if (!books.length) {
+    body.innerHTML = `<tr><td colspan="6">${state.inventorySearch ? "No books match that search." : "No books have been added yet."}</td></tr>`;
+    return;
+  }
+  const disabled = PREVIEW_ADMIN ? "disabled" : "";
+  body.innerHTML = books.map((book) => {
+    const low = isLowStock(book);
+    return `
+      <tr>
+        <td><strong>${safe(book.title)}</strong><br /><small>${safe(book.isbn)}</small></td>
+        <td>${money(book.price)}</td>
+        <td>${Number(book.stock_qty)}</td>
+        <td>${Number(book.threshold)}</td>
+        <td><span class="status-pill ${low ? "low" : ""}">${low ? "Low stock" : "Healthy"}</span></td>
+        <td class="row-actions">
+          <button class="icon-button" data-stock-delta="-1" data-isbn="${safe(book.isbn)}" title="One copy out" aria-label="Remove one copy of ${safe(book.title)}" ${disabled}>−</button>
+          <button class="icon-button" data-stock-delta="1" data-isbn="${safe(book.isbn)}" title="One copy in" aria-label="Add one copy of ${safe(book.title)}" ${disabled}>+</button>
+          <button class="button button-small button-outline" data-edit-book="${safe(book.isbn)}" ${disabled}>Edit</button>
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+async function searchInventory(query) {
+  state.inventorySearch = query;
+  try {
+    const books = query ? await api(`/books?search=${encodeURIComponent(query)}`) : await api("/books");
+    renderInventoryRows(books);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+// The AFTER UPDATE trigger on book places a publisher order when stock goes
+// from at or above the threshold to below it. When an edit makes that
+// crossing, look the order up so the admin is told where to find it.
+function crossedThreshold(before, after) {
+  return Number(after.threshold) > 0
+    && Number(before.stock_qty) >= Number(before.threshold)
+    && Number(after.stock_qty) < Number(after.threshold);
+}
+
+async function stockChangeMessage(before, after, fallback) {
+  if (!crossedThreshold(before, after)) return fallback;
+  try {
+    const orders = await api("/orders");
+    const waiting = orders.some((order) => order.isbn === after.isbn && order.status === "Pending");
+    if (waiting) return `${after.title} is now below its threshold. A replenishment order is waiting under Publisher orders.`;
+  } catch (_) { /* the update itself succeeded, so fall back to the plain message */ }
+  return fallback;
+}
+
+async function adjustStock(isbn, delta) {
+  const before = state.inventory.find((book) => book.isbn === isbn);
+  if (!before) return;
+  try {
+    const after = await api(`/books/${encodeURIComponent(isbn)}/stock`, {
+      method: "PATCH",
+      body: JSON.stringify({ delta }),
+    });
+    showToast(await stockChangeMessage(before, after, `${after.title}: ${after.stock_qty} cop${after.stock_qty === 1 ? "y" : "ies"} in stock.`));
+    await loadInventory();
+  } catch (error) {
+    showToast(error.message);
   }
 }
 
@@ -259,28 +343,51 @@ function resetInlineCreators() {
   $("#new-author-error").textContent = "";
 }
 
-async function openBookForm() {
+// The same dialog adds a new book or edits an existing one. Pass a book to edit it.
+async function openBookForm(book = null) {
   const form = $("#book-form");
+  const editing = Boolean(book);
   const categorySelect = form.elements.category_id;
   const publisherSelect = form.elements.publisher_id;
   const authorList = $("#author-checklist");
+  state.editingIsbn = editing ? book.isbn : null;
   form.reset();
   resetInlineCreators();
   $("#book-error").textContent = "";
+
+  $("#book-eyebrow").textContent = editing ? "Update the collection" : "Add to the collection";
+  $("#book-heading").textContent = editing ? "Edit book" : "New book";
+  $("#book-submit").textContent = editing ? "Save changes" : "Save book";
+  $("#stock-label").textContent = editing ? "Copies in stock" : "Starting stock";
+  form.elements.isbn.readOnly = editing;
+
   try {
-    const [categories, publishers, authors] = await Promise.all([
+    const [categories, publishers, authors, linkedAuthors] = await Promise.all([
       api("/books/categories"),
       api("/books/publishers"),
       api("/books/authors"),
+      editing ? api(`/books/${encodeURIComponent(book.isbn)}/authors`) : Promise.resolve([]),
     ]);
+    const linkedIds = new Set(linkedAuthors.map((author) => Number(author.author_id)));
     categorySelect.innerHTML = '<option value="">Choose category</option>' + categories.map((item) => `<option value="${Number(item.category_id)}">${safe(item.name)}</option>`).join("");
     publisherSelect.innerHTML = '<option value="">Choose publisher</option>' + publishers.map((item) => `<option value="${Number(item.publisher_id)}">${safe(item.name)}</option>`).join("");
     authorList.innerHTML = authors.length
-      ? authors.map((item) => authorOptionHTML(item)).join("")
+      ? authors.map((item) => authorOptionHTML(item, linkedIds.has(Number(item.author_id)))).join("")
       : '<span class="muted">No authors yet. Add one above.</span>';
+
+    if (editing) {
+      form.elements.title.value = book.title;
+      form.elements.isbn.value = book.isbn;
+      form.elements.publication_year.value = book.publication_year;
+      form.elements.price.value = Number(book.price).toFixed(2);
+      form.elements.stock_qty.value = book.stock_qty;
+      form.elements.threshold.value = book.threshold;
+      categorySelect.value = String(book.category_id);
+      publisherSelect.value = String(book.publisher_id);
+    }
     $("#book-dialog").showModal();
   } catch (error) {
-    showToast(`Could not load categories, publishers, and authors: ${error.message}`);
+    showToast(`Could not load the book form: ${error.message}`);
   }
 }
 
@@ -493,6 +600,15 @@ document.addEventListener("click", async (event) => {
   if (adminTab) setAdminPanel(adminTab.dataset.adminPanel);
 
   if (event.target.id === "new-book-button") openBookForm();
+  
+  const editBook = event.target.closest("[data-edit-book]");
+  if (editBook) {
+    const book = state.inventory.find((item) => item.isbn === editBook.dataset.editBook);
+    if (book) openBookForm(book);
+  }
+
+  const stockButton = event.target.closest("[data-stock-delta]");
+  if (stockButton) adjustStock(stockButton.dataset.isbn, Number(stockButton.dataset.stockDelta));
   if (event.target.id === "toggle-new-publisher") {
     const box = $("#new-publisher-box");
     box.hidden = !box.hidden;
@@ -558,6 +674,13 @@ $("#search-input").addEventListener("input", (event) => {
   state.searchTimer = window.setTimeout(() => loadBooks(event.target.value.trim()), 250);
 });
 
+// The inventory panel is redrawn on every load, so listen on the panel itself rather than on the search box, and redraw only the table rows while typing.
+$("#admin-inventory").addEventListener("input", (event) => {
+  if (event.target.id !== "inventory-search") return;
+  window.clearTimeout(state.inventoryTimer);
+  state.inventoryTimer = window.setTimeout(() => searchInventory(event.target.value.trim()), 250);
+});
+
 $("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -587,19 +710,20 @@ $("#book-form").addEventListener("submit", async (event) => {
   const authorIds = Array.from(form.querySelectorAll('input[name="author_ids"]:checked')).map((el) => Number(el.value));
   const stockQty = Number(values.stock_qty);
   const threshold = Number(values.threshold);
+  const editingIsbn = state.editingIsbn;
 
   $("#book-error").textContent = "";
   if (!authorIds.length) {
     $("#book-error").textContent = "Please select at least one author.";
     return;
   }
-  if (stockQty < threshold) {
+  // Only a new book is held to this. When editing, letting stock drop below the threshold is allowed on purpose: that is what places a publisher order.
+  if (!editingIsbn && stockQty < threshold) {
     $("#book-error").textContent = "Starting stock cannot be less than the low stock threshold.";
     return;
   }
-
-  const payload = {
-    isbn: values.isbn.trim(),
+    // The API expects numbers for these fields, not strings.
+    const payload = {
     title: values.title.trim(),
     publisher_id: Number(values.publisher_id),
     category_id: Number(values.category_id),
@@ -610,11 +734,20 @@ $("#book-form").addEventListener("submit", async (event) => {
     author_ids: authorIds,
   };
   try {
-    await api("/books", { method: "POST", body: JSON.stringify(payload) });
+    let message;
+    if (editingIsbn) {
+      const before = state.inventory.find((book) => book.isbn === editingIsbn);
+      const after = await api(`/books/${encodeURIComponent(editingIsbn)}`, { method: "PUT", body: JSON.stringify(payload) });
+      message = before ? await stockChangeMessage(before, after, "Book details saved.") : "Book details saved.";
+    } else {
+      await api("/books", { method: "POST", body: JSON.stringify({ isbn: values.isbn.trim(), ...payload }) });
+      message = "Book added to the collection.";
+    }
     $("#book-dialog").close();
     form.reset();
     resetInlineCreators();
-    showToast("Book added to the collection.");
+    state.editingIsbn = null;
+    showToast(message);
     loadInventory();
     loadBooks($("#search-input").value.trim());
   } catch (error) { $("#book-error").textContent = error.message; }
