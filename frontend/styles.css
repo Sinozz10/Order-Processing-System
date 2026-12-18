@@ -128,7 +128,7 @@ h1, h2, h3, p { margin-top: 0; }
 .row-actions button + button { margin-left: 4px; }
 .row-actions .icon-button { cursor: pointer; }
 .row-actions .icon-button:disabled { opacity: .4; cursor: default; }
-input[readonly] { background: #f3f1ec; color: #8e8c84; }
+.dialog input[readonly] { background: #f3f1ec; color: #8e8c84; }
 .table-card { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th { padding: 13px 15px; background: #f4f1ea; color: #75746c; font-size: 9px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }

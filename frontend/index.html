@@ -175,6 +175,26 @@
       </form>
     </dialog>
 
+    <dialog id="profile-dialog" class="dialog">
+      <form id="profile-form" method="dialog">
+        <button class="dialog-close" type="button" data-close="profile-dialog" aria-label="Close">×</button>
+        <p class="eyebrow">Your details</p><h2>My account</h2>
+        <p class="muted" id="profile-username"></p>
+        <div class="form-grid">
+          <label>First name<input name="first_name" maxlength="50" required autocomplete="given-name" /></label>
+          <label>Last name<input name="last_name" maxlength="50" required autocomplete="family-name" /></label>
+          <label>Email<input name="email" type="email" minlength="5" maxlength="100" required autocomplete="email" /></label>
+          <label>Phone<input name="phone" type="tel" minlength="7" maxlength="20" autocomplete="tel" /></label>
+          <label class="full-width">Shipping address<input name="shipping_address" maxlength="255" autocomplete="street-address" /></label>
+          <label>New password<input name="password" type="password" minlength="6" maxlength="100" autocomplete="new-password" placeholder="Leave blank to keep it" /></label>
+          <label>Confirm new password<input name="password_confirm" type="password" minlength="6" maxlength="100" autocomplete="new-password" /></label>
+        </div>
+        <p class="form-error" id="profile-error" role="alert"></p>
+        <button class="button button-dark full-button" id="profile-submit">Save changes</button>
+        <button class="text-button" type="button" id="profile-signout">Sign out</button>
+      </form>
+    </dialog>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="app.js"></script>
   </body>

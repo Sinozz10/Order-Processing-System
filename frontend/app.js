@@ -58,7 +58,7 @@ function setAccount(user) {
   state.user = user;
   const signedIn = Boolean(user);
   $("#account-label").textContent = signedIn ? `${user.first_name || user.username}` : "Guest";
-  $("#account-button").textContent = signedIn ? "Sign out" : "Sign in";
+  $("#account-button").textContent = signedIn ? "My account" : "Sign in"; // Better ya shabab
   $("#cart-nav").classList.toggle("hidden", !signedIn || user.role !== "customer");
   $("#orders-nav").classList.toggle("hidden", !signedIn || user.role !== "customer");
   $("#admin-nav").classList.toggle("hidden", !signedIn || user.role !== "admin");
@@ -554,6 +554,28 @@ async function signOut() {
   showToast("You have signed out.");
 }
 
+// Opens "My account" with the details as they are in the database right now, so the form never shows something stale from an earlier sign-in.
+async function openProfile() {
+  const form = $("#profile-form");
+  form.reset();
+  $("#profile-error").textContent = "";
+  try {
+    const user = await api("/auth/me");
+    state.user = user;
+    $("#profile-username").textContent = `Signed in as ${user.username}`;
+    for (const field of ["first_name", "last_name", "email", "phone", "shipping_address"]) {
+      form.elements[field].value = user[field] ?? "";
+    }
+    // The schema requires a phone and an address for customers only.
+    const customer = user.role === "customer";
+    form.elements.phone.required = customer;
+    form.elements.shipping_address.required = customer;
+    $("#profile-dialog").showModal();
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
 function setAuthMode(mode) {
   state.authMode = mode;
   const signup = mode === "signup";
@@ -640,8 +662,12 @@ document.addEventListener("click", async (event) => {
   }
 
   if (event.target.id === "account-button") {
-    if (state.user) signOut();
-    else { setAuthMode("login"); $("#auth-dialog").showModal(); }
+  if (state.user) openProfile();
+  else { setAuthMode("login"); $("#auth-dialog").showModal(); }
+  }
+  if (event.target.id === "profile-signout") {
+    $("#profile-dialog").close();
+    signOut();
   }
   if (event.target.id === "auth-toggle") setAuthMode(state.authMode === "login" ? "signup" : "login");
   if (event.target.id === "checkout-button") { $("#checkout-error").textContent = ""; $("#checkout-dialog").showModal(); }
@@ -751,6 +777,42 @@ $("#book-form").addEventListener("submit", async (event) => {
     loadInventory();
     loadBooks($("#search-input").value.trim());
   } catch (error) { $("#book-error").textContent = error.message; }
+});
+
+// The profile form is used to update the user's details and/or password. The API updates only the fields it is given, so send only what actually changed.
+$("#profile-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form));
+  const error = $("#profile-error");
+  error.textContent = "";
+
+  // the API updates just the fields it is given. -- bug catched hena.
+  const changes = {};
+  for (const field of ["first_name", "last_name", "email", "phone", "shipping_address"]) {
+    const value = values[field].trim();
+    if (value && value !== (state.user[field] ?? "")) changes[field] = value;
+  }
+  if (values.password || values.password_confirm) {
+    if (values.password !== values.password_confirm) {
+      error.textContent = "The two passwords do not match.";
+      return;
+    }
+    changes.password = values.password;
+  }
+  if (!Object.keys(changes).length) {
+    $("#profile-dialog").close();
+    showToast("Nothing to change.");
+    return;
+  }
+
+  try {
+    const updated = await api("/auth/me", { method: "POST", body: JSON.stringify(changes) });
+    setAccount(updated);
+    $("#profile-dialog").close();
+    form.reset();
+    showToast(changes.password ? "Your details and password are saved." : "Your details are saved.");
+  } catch (err) { error.textContent = err.message; }
 });
 
 $("#checkout-form").addEventListener("submit", async (event) => {
