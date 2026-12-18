@@ -83,13 +83,23 @@ function switchView(name) {
 
 function renderBooks(books) {
   const grid = $("#book-grid");
-  if (!books.length) {
-    grid.innerHTML = '<div class="empty-state">No books found. Try a different title or ISBN.</div>';
+    if (!books.length) {
+    grid.innerHTML = '<div class="empty-state">No books found. Try a title, author, ISBN, publisher or category.</div>';
     return;
   }
 
+  // Admins manage stock from the Inventory tab, so they get no bag button here.
+  const shopper = state.user?.role !== "admin";
+
   grid.innerHTML = books.map((book, index) => {
-    const available = Number(book.stock_qty) > 0;
+    const copies = Number(book.stock_qty);
+    const available = copies > 0;
+    const authors = Array.isArray(book.authors) && book.authors.length ? `by ${book.authors.join(", ")}` : "";
+    const details = [book.category_name, book.publisher_name, book.publication_year].filter(Boolean).join(" · ");
+    const button = shopper ? `
+          <button class="button ${available ? "button-dark" : "button-light"}" data-add="${safe(book.isbn)}" ${available ? "" : "disabled"}>
+            ${available ? "Add to bag" : "Unavailable"}
+          </button>` : "";
     return `
       <article class="book-card">
         <div class="cover" style="--cover:${colors[index % colors.length]}">
@@ -100,13 +110,12 @@ function renderBooks(books) {
         </div>
         <div class="book-info">
           <h3>${safe(book.title)}</h3>
+          ${authors ? `<p class="book-byline">${safe(authors)}</p>` : ""}
+          ${details ? `<p class="book-details">${safe(details)}</p>` : ""}
           <div class="book-meta">
             <span class="book-price">${money(book.price)}</span>
-            <span class="stock-label ${available ? "" : "out"}">${available ? "In stock" : "Sold out"}</span>
-          </div>
-          <button class="button ${available ? "button-dark" : "button-light"}" data-add="${safe(book.isbn)}" ${available ? "" : "disabled"}>
-            ${available ? "Add to bag" : "Unavailable"}
-          </button>
+            <span class="stock-label ${available ? "" : "out"}">${available ? `${copies} in stock` : "Sold out"}</span>
+          </div>${button}
         </div>
       </article>`;
   }).join("");

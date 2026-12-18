@@ -75,6 +75,8 @@ h1, h2, h3, p { margin-top: 0; }
 .cover-isbn { margin: 12px 0 0; font-size: 8px; letter-spacing: 1.2px; opacity: .8; }
 .book-info { padding: 15px 3px 3px; }
 .book-info h3 { min-height: 39px; margin: 0 0 8px; font: 600 16px/1.25 var(--serif); }
+.book-byline { margin: -4px 0 4px; color: var(--ink); font-size: 11px; overflow-wrap: anywhere; }
+.book-details { margin: 0 0 10px; color: var(--muted); font-size: 10px; }
 .book-meta { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 13px; color: var(--muted); font-size: 10px; }
 .book-price { color: var(--ink); font-size: 13px; font-weight: 700; }
 .stock-label { color: var(--green); }
