@@ -423,19 +423,6 @@ def update_book_stock(isbn: str, body: BookStockUpdate, conn=Depends(get_conn)):
 
         return _fetch_book_detail(cur, isbn)
 
-
-@router.delete("/{isbn}", dependencies=[Depends(require_admin)])
-def delete_book(isbn: str, conn=Depends(get_conn)):
-    with conn.cursor() as cur:
-        cur.execute("SELECT isbn FROM book WHERE isbn = %s", (isbn,))
-        if cur.fetchone() is None:
-            raise HTTPException(status_code=404, detail="Book not found")
-
-        cur.execute("DELETE FROM book WHERE isbn = %s", (isbn,))
-
-    return {"message": "Book deleted", "isbn": isbn}
-
-
 @router.get("/{isbn}")
 def get_book(isbn: str, conn=Depends(get_conn)):
     with conn.cursor() as cur:
