@@ -824,6 +824,23 @@ $("#profile-form").addEventListener("submit", async (event) => {
   } catch (err) { error.textContent = err.message; }
 });
 
+// Closing a dialog with × or Escape should not leave half-typed details behind, least of all a password or a card number.
+$("#auth-dialog").addEventListener("close", () => {
+  $("#auth-form").reset();
+  $("#auth-error").textContent = "";
+});
+$("#checkout-dialog").addEventListener("close", () => {
+  $("#checkout-form").reset();
+  $("#checkout-error").textContent = "";
+});
+
+const expiryInput = $("#checkout-form").elements.expiry_date;
+expiryInput.addEventListener("invalid", () => {
+  if (expiryInput.validity.patternMismatch) expiryInput.setCustomValidity("Enter the expiry date as MM/YY, for example 08/29.");
+});
+expiryInput.addEventListener("input", () => expiryInput.setCustomValidity(""));
+
+
 $("#checkout-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
