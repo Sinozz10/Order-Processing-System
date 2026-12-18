@@ -9,7 +9,7 @@ router = APIRouter()
 @router.get("/sales", dependencies=[Depends(require_admin)])
 def sales_report(start: date, end: date, conn=Depends(get_conn)):
     if end < start:
-        raise HTTPException(status_code=400, detail="'end' must be on or after 'start'")
+        raise HTTPException(status_code=400, detail="End date must be on or after start date.")
 
     with conn.cursor() as cur:
         cur.execute(

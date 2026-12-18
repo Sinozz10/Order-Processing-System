@@ -26,7 +26,7 @@ class CheckoutRequest(BaseModel):
 
         # 3. Luhn algorithm check
         if not cls._luhn_check(cleaned):
-            raise ValueError("Invalid card number (failed Luhn check).")
+            raise ValueError("Invalid card number. Please check the digits.")
 
         return cleaned
 
@@ -54,7 +54,7 @@ class CheckoutRequest(BaseModel):
         now = datetime.now()
         # Expired if the year is in the past, OR same year and month is in the past
         if (full_exp_year, exp_month) < (now.year, now.month):
-            raise ValueError("Card has expired.")
+            raise ValueError("This card has expired.")
 
         return cleaned
 

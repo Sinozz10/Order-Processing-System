@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f4ee" />
+    <title>Between Pages | Bookshop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#catalog" aria-label="Between Pages home">
+        <span class="brand-mark">bp</span>
+        <span>between <b>pages</b></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="catalog">Bookshop</button>
+        <button class="nav-link hidden" data-view="cart" id="cart-nav">My bag <span id="cart-count" class="count">0</span></button>
+        <button class="nav-link hidden" data-view="orders" id="orders-nav">My orders</button>
+        <button class="nav-link hidden" data-view="admin" id="admin-nav">Manage</button>
+      </nav>
+      <div class="account-area">
+        <span id="account-label" class="account-label">Guest</span>
+        <button class="button button-small button-outline" id="account-button">Sign in</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="catalog-view" class="view">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">A little room for a good story</p>
+            <h1>Find your next<br /><em>favourite.</em></h1>
+            <p class="hero-text">Browse the shelves, pick up something new, and keep the pages turning.</p>
+            <a class="button button-dark" href="#book-list">Explore books <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="sun"></div>
+            <div class="book-stack">
+              <div class="book book-one"><span>THE<br />LONG WAY<br />HOME</span></div>
+              <div class="book book-two"><span>NOTES<br />ON THE<br />ORDINARY</span></div>
+              <div class="book book-three"><span>A FIELD<br />GUIDE TO<br />WONDER</span></div>
+            </div>
+            <div class="plant"><i></i><i></i><i></i><i></i><b></b></div>
+          </div>
+        </div>
+
+        <section class="catalog-section" id="book-list">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">The collection</p>
+              <h2>On the shelves</h2>
+            </div>
+            <label class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="search-input" type="search" placeholder="Search titles or ISBN" aria-label="Search titles or ISBN" />
+            </label>
+          </div>
+          <div id="catalog-message" class="notice hidden" role="status"></div>
+          <div id="book-grid" class="book-grid" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <section id="cart-view" class="view hidden">
+        <div class="page-heading"><p class="eyebrow">Your picks</p><h1>My bag</h1></div>
+        <div id="cart-content"></div>
+      </section>
+
+      <section id="orders-view" class="view hidden">
+        <div class="page-heading"><p class="eyebrow">A good read, remembered</p><h1>My orders</h1></div>
+        <div id="orders-content"></div>
+      </section>
+
+      <section id="admin-view" class="view hidden">
+        <div class="page-heading admin-heading">
+          <div><p class="eyebrow">For the people behind the shelves</p><h1>Shop management</h1></div>
+          <div class="admin-tabs" role="tablist">
+            <button class="admin-tab active" data-admin-panel="inventory">Inventory</button>
+            <button class="admin-tab" data-admin-panel="publisher-orders">Publisher orders</button>
+            <button class="admin-tab" data-admin-panel="reports">Reports</button>
+          </div>
+        </div>
+        <div id="admin-inventory" class="admin-panel"></div>
+        <div id="admin-publisher-orders" class="admin-panel hidden"></div>
+        <div id="admin-reports" class="admin-panel hidden"></div>
+      </section>
+    </main>
+
+    <footer class="footer"><span>between pages</span><span>A small bookshop for curious minds.</span></footer>
+
+    <dialog id="auth-dialog" class="dialog">
+      <form id="auth-form" method="dialog">
+        <button class="dialog-close" type="button" data-close="auth-dialog" aria-label="Close">×</button>
+        <p class="eyebrow" id="auth-eyebrow">Welcome back</p>
+        <h2 id="auth-title">Sign in</h2>
+        <div class="form-grid" id="signup-fields" hidden>
+          <label>First name<input name="first_name" maxlength="50" autocomplete="given-name" /></label>
+          <label>Last name<input name="last_name" maxlength="50" autocomplete="family-name" /></label>
+          <label>Email<input name="email" type="email" maxlength="100" autocomplete="email" /></label>
+          <label>Phone<input name="phone" type="tel" minlength="7" maxlength="20" autocomplete="tel" /></label>
+          <label class="full-width">Shipping address<input name="shipping_address" maxlength="255" autocomplete="street-address" /></label>
+        </div>
+        <label>Username<input name="username" minlength="3" maxlength="50" required autocomplete="username" /></label>
+        <label>Password<input name="password" type="password" minlength="6" maxlength="100" required autocomplete="current-password" /></label>
+        <p class="form-error" id="auth-error" role="alert"></p>
+        <button class="button button-dark full-button" id="auth-submit">Sign in</button>
+        <button class="text-button" type="button" id="auth-toggle">New here? Create an account</button>
+      </form>
+    </dialog>
+
+    <dialog id="book-dialog" class="dialog dialog-wide">
+      <form id="book-form" method="dialog">
+        <button class="dialog-close" type="button" data-close="book-dialog" aria-label="Close">×</button>
+        <p class="eyebrow">Add to the collection</p><h2>New book</h2>
+        <div class="form-grid">
+          <label class="full-width">Title<input name="title" maxlength="255" required /></label>
+          <label>ISBN (13 digits)<input name="isbn" inputmode="numeric" pattern="[0-9]{13}" minlength="13" maxlength="13" required /></label>
+          <label>Publication year<input name="publication_year" type="number" min="1450" max="2100" required /></label>
+          <label>Price<input name="price" type="number" min="0.01" step="0.01" required /></label>
+          <label>Starting stock<input name="stock_qty" type="number" min="0" value="10" required /></label>
+          <label>Low stock threshold<input name="threshold" type="number" min="0" value="5" required /></label>
+          <label>Category<select name="category_id" required><option value="">Choose category</option></select></label>
+          <div class="field-group">
+            <div class="field-header">
+              <span>Publisher</span>
+              <button class="inline-link" type="button" id="toggle-new-publisher">+ New publisher</button>
+            </div>
+            <select name="publisher_id" required><option value="">Choose publisher</option></select>
+          </div>
+          <div class="inline-creator full-width" id="new-publisher-box" hidden>
+            <div class="form-grid">
+              <label>Publisher name<input id="new-pub-name" maxlength="150" placeholder="e.g. MIT Press" /></label>
+              <label>Phone<input id="new-pub-phone" maxlength="20" placeholder="+1 (617) 253-5646" /></label>
+              <label class="full-width">Address<input id="new-pub-address" maxlength="255" placeholder="One Rogers St, Cambridge, MA" /></label>
+            </div>
+            <p class="form-error" id="new-pub-error" role="alert"></p>
+            <div class="inline-actions">
+              <button class="button button-dark button-small" type="button" id="save-new-publisher">Add publisher</button>
+              <button class="button button-outline button-small" type="button" id="cancel-new-publisher">Cancel</button>
+            </div>
+          </div>
+          <div class="field-group full-width">
+            <div class="field-header">
+              <span>Authors (select one or more)</span>
+              <button class="inline-link" type="button" id="toggle-new-author">+ New author</button>
+            </div>
+            <div class="inline-creator" id="new-author-box" hidden>
+              <div class="inline-row">
+                <input id="new-author-name" maxlength="150" placeholder="Author full name" aria-label="New author name" />
+                <button class="button button-dark button-small" type="button" id="save-new-author">Add</button>
+                <button class="button button-outline button-small" type="button" id="cancel-new-author">Cancel</button>
+              </div>
+              <p class="form-error" id="new-author-error" role="alert"></p>
+            </div>
+            <div id="author-checklist" class="author-checklist" role="group" aria-label="Book authors"></div>
+          </div>
+        </div>
+        <p class="form-error" id="book-error" role="alert"></p>
+        <button class="button button-dark full-button">Save book</button>
+      </form>
+    </dialog>
+
+    <dialog id="checkout-dialog" class="dialog">
+      <form id="checkout-form" method="dialog">
+        <button class="dialog-close" type="button" data-close="checkout-dialog" aria-label="Close">×</button>
+        <p class="eyebrow">Almost yours</p><h2>Finish checkout</h2>
+        <p class="muted">This class project records only the last four digits. It does not process a real payment.</p>
+        <label>Card number<input name="card_number" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" minlength="16" maxlength="19" required /></label>
+        <label>Expiry date<input name="expiry_date" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" pattern="(0[1-9]|1[0-2])/[0-9]{2}" required /></label>
+        <p class="form-error" id="checkout-error" role="alert"></p>
+        <button class="button button-dark full-button">Place order</button>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

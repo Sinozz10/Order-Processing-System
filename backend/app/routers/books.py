@@ -212,7 +212,7 @@ def list_low_stock_books(conn=Depends(get_conn)):
             """
             SELECT isbn, title, stock_qty, threshold
             FROM book
-            WHERE stock_qty <= threshold
+            WHERE stock_qty < threshold
             ORDER BY stock_qty, title
             """
         )
