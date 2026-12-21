@@ -3,7 +3,11 @@ CREATE TABLE publisher (
     name         VARCHAR(150) NOT NULL UNIQUE,
     address      VARCHAR(255) NOT NULL,
     phone        VARCHAR(20)  NOT NULL,
-    CONSTRAINT chk_publisher_phone CHECK (phone REGEXP '^[0-9+() -]{7,20}$' AND CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) BETWEEN 7 AND 15),
+    CONSTRAINT chk_publisher_phone CHECK (
+        CHAR_LENGTH(phone) BETWEEN 7 AND 20
+        AND phone REGEXP '^\\+?(\\([0-9]+\\)|[0-9]+)([ -]?(\\([0-9]+\\)|[0-9]+))*$'
+        AND CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) BETWEEN 7 AND 15
+    ),
     CONSTRAINT chk_publisher_name CHECK (TRIM(name) <> ''),
     CONSTRAINT chk_publisher_address CHECK (TRIM(address) <> '')
 );
@@ -67,7 +71,13 @@ CREATE TABLE account (
             TRIM(shipping_address) <> ''
         )
     ),
-    CONSTRAINT chk_account_phone CHECK (phone IS NULL OR (phone REGEXP '^[0-9+() -]{7,20}$' AND CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) BETWEEN 7 AND 15)),
+    CONSTRAINT chk_account_phone CHECK (
+        phone IS NULL OR (
+            CHAR_LENGTH(phone) BETWEEN 7 AND 20
+            AND phone REGEXP '^\\+?(\\([0-9]+\\)|[0-9]+)([ -]?(\\([0-9]+\\)|[0-9]+))*$'
+            AND CHAR_LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '')) BETWEEN 7 AND 15
+        )
+    ),
     CONSTRAINT chk_account_first_name CHECK (TRIM(first_name) <> ''),
     CONSTRAINT chk_account_last_name CHECK (TRIM(last_name) <> ''),
     CONSTRAINT chk_account_username CHECK (TRIM(username) <> '')

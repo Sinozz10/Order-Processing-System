@@ -30,6 +30,19 @@ const safe = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[char]));
 
+function formatValidationError(item) {
+  const raw = String(item.msg || "");
+  if (item.type === "value_error" || /^Value error,\s*/i.test(raw)) {
+    return raw.replace(/^Value error,\s*/i, "");
+  }
+  const loc = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+  const label = loc ? String(loc).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "";
+  const cleaned = raw
+    .replace(/^String should /i, "must ")
+    .replace(/^Input should /i, "must ");
+  return label ? `${label} ${cleaned}.`.replace(/\.\.$/, ".") : cleaned;
+}
+
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (options.body) headers["Content-Type"] = "application/json";
@@ -39,7 +52,7 @@ async function api(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail = Array.isArray(data.detail)
-      ? data.detail.map((item) => String(item.msg || "").replace(/^Value error,\s*/i, "")).join(" ")
+      ? data.detail.map(formatValidationError).join(" ")
       : data.detail;
     throw new Error(detail || `Request failed (${response.status})`);
   }
@@ -721,9 +734,27 @@ $("#auth-form").addEventListener("submit", async (event) => {
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
   const body = state.authMode === "signup"
-    ? { username: values.username, password: values.password, first_name: values.first_name, last_name: values.last_name, email: values.email, phone: values.phone, shipping_address: values.shipping_address }
-    : { username: values.username, password: values.password };
+    ? {
+        username: values.username.trim(),
+        password: values.password,
+        first_name: values.first_name.trim(),
+        last_name: values.last_name.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+        shipping_address: values.shipping_address.trim(),
+      }
+    : { username: values.username.trim(), password: values.password };
   $("#auth-error").textContent = "";
+  if (state.authMode === "signup") {
+    const missing = ["first_name", "last_name", "email", "phone", "shipping_address", "username"].find((k) => !body[k]);
+    if (missing) {
+      $("#auth-error").textContent = `${missing.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())} cannot be blank.`;
+      return;
+    }
+  } else if (!body.username) {
+    $("#auth-error").textContent = "Username cannot be blank.";
+    return;
+  }
   try {
     const result = await api(`/auth/${state.authMode === "signup" ? "signup" : "login"}`, { method: "POST", body: JSON.stringify(body) });
     state.token = result.access_token;
@@ -797,9 +828,16 @@ $("#profile-form").addEventListener("submit", async (event) => {
   error.textContent = "";
 
   // the API updates just the fields it is given. -- bug catched hena.
+  const requiredFields = state.user.role === "customer"
+    ? ["first_name", "last_name", "email", "phone", "shipping_address"]
+    : ["first_name", "last_name", "email"];
   const changes = {};
   for (const field of ["first_name", "last_name", "email", "phone", "shipping_address"]) {
     const value = values[field].trim();
+    if (!value && requiredFields.includes(field)) {
+      error.textContent = `${field.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())} cannot be blank.`;
+      return;
+    }
     if (value && value !== (state.user[field] ?? "")) changes[field] = value;
   }
   if (values.password || values.password_confirm) {
