@@ -1,0 +1,107 @@
+Testing API at http://localhost:8000
+
+  PASS  [Health] GET /health reports db=true
+  PASS  [Auth] Admin login succeeds
+  PASS  [Auth] Customer sara login succeeds
+  PASS  [Auth] Customer omar login succeeds
+
+--- Part 1.I: Database Relations & Integrity ---
+  PASS  [P1.I] All 5 fixed categories exist
+  PASS  [P1.I] Invalid category name rejected
+  PASS  [P1.I] Create publisher with name, address, phone
+  PASS  [P1.I] Duplicate publisher name rejected (409)
+  PASS  [P1.I] Publisher phone with zero digits rejected (400)
+  PASS  [P1.I] Publisher blank address rejected (400)
+  PASS  [P1.I] Deleting a book's sole remaining author is blocked (400)
+
+--- Part 1.II.1: Add New Books (Admin Only) ---
+  PASS  [P1.II.1] Unauthenticated POST /books rejected
+  PASS  [P1.II.1] Customer POST /books rejected (403)
+  PASS  [P1.II.1] Invalid ISBN rejected
+  PASS  [P1.II.1] Negative/zero price rejected
+  PASS  [P1.II.1] Book with 0 authors rejected
+  PASS  [P1.II.1] Invalid author_id fails (400) and rolls back book insert atomically
+  PASS  [P1.II.1] Admin adds new book with threshold and multiple authors (201)
+  PASS  [P1.II.1] Duplicate ISBN rejected (409)
+
+--- Part 1.II.2: Modify Existing Books (Admin Only) ---
+  PASS  [P1.II.2] Customer PUT /books/{isbn} rejected (403)
+  PASS  [P1.II.2] Customer PATCH /books/{isbn}/stock rejected (403)
+  PASS  [P1.II.2a] Admin updates existing book details
+  PASS  [P1.II.2b] Admin decrements stock when copies sold (15 -> 12)
+  PASS  [P1.II.2c] Negative stock via PATCH blocked by BEFORE UPDATE trigger (400)
+  PASS  [P1.II.2c] Negative stock via PUT blocked by BEFORE UPDATE trigger (400)
+
+--- Part 1.II.3: Auto-Place Publisher Orders (AFTER UPDATE Trigger) ---
+  PASS  [P1.II.3a] Stock dropping 11 -> 10 (at threshold) does NOT trigger order
+  PASS  [P1.II.3a-b] Stock dropping 10 -> 9 (below threshold) auto-places constant-qty (50) Pending order
+  PASS  [P1.II.3a] Stock dropping 9 -> 5 (already below threshold) does NOT spam duplicate order
+  PASS  [P1.II.3a] Crossing below threshold when a Pending order already exists does NOT create a duplicate
+
+--- Part 1.II.4: Confirm Orders (Admin Only) ---
+  PASS  [P1.II.4] Customer GET /orders rejected (403)
+  PASS  [P1.II.4] Customer POST /orders/confirm/{id} rejected (403)
+  PASS  [P1.II.4] Admin can list publisher orders
+  PASS  [P1.II.4a-b] Admin confirms Pending order #4 and stock increases 0 -> 50
+  PASS  [P1.II.4] Re-confirming order #4 rejected (400) and stock stays 50
+  PASS  [P1.II.4] Confirming non-existent order returns 404
+
+--- Part 1.II.5 & Part 2.2: Book Search ---
+  PASS  [P1.II.5a] Search by ISBN returns matching book
+  PASS  [P1.II.5a] Search by title returns matching book
+  PASS  [P1.II.5b] Search by category returns only History books
+  PASS  [P1.II.5b] Search by author matches & preserves all co-authors
+  PASS  [P1.II.5b] Search by publisher returns Oxford books
+  PASS  [P1.II.5c] Search returns full book details & availability
+
+--- Part 1.II.6: System Reports (Admin Only) ---
+  PASS  [P1.II.6] Customer blocked from /reports/sales?start=2026-01-01&end=2026-12-31 (403)
+  PASS  [P1.II.6] Customer blocked from /reports/sales/top_customers (403)
+  PASS  [P1.II.6] Customer blocked from /reports/category/top_books/1 (403)
+  PASS  [P1.II.6] Customer blocked from /reports/orders/book/9780133970777 (403)
+  PASS  [P1.II.6] Customer blocked from /reports/orders/unconfirmed (403)
+  PASS  [P1.II.6a] Sales report returns total_quantity & total_sales
+  PASS  [P1.II.6a] Sales report rejects end < start (400)
+  PASS  [P1.II.6b] Top 5 customers (last 3 months) returns 5 sorted DESC & excludes >3m-old leader Youssef
+  PASS  [P1.II.6c] Top 3 selling books in Science returns 3 sorted DESC
+  PASS  [P1.II.6d] Total times book 9780062316097 ordered == 1
+  PASS  [P1.II.6e] Pending publisher orders lists unconfirmed orders with required fields (excludes confirmed #4)
+
+--- Part 2 & 2.1: Customer Signup, Login & Edit Profile ---
+  PASS  [P2] Unregistered user login rejected (401)
+  PASS  [P2] Wrong password login rejected (401)
+  PASS  [P2] New customer signup succeeds & returns customer JWT
+  PASS  [P2] Duplicate username/email signup rejected (409)
+  PASS  [P2] Signup with invalid email rejected by DB CHECK (400)
+  PASS  [P2.1] Customer edits personal info & password
+  PASS  [P2.1] Old password rejected (401) and new password accepted (200)
+
+--- Part 2.3: Shopping Cart ---
+  PASS  [P2.3] Admin blocked from GET /cart (403)
+  PASS  [P2.3] Adding quantity=0 rejected (422)
+  PASS  [P2.3] Adding quantity > stock rejected (400)
+  PASS  [P2.3] Add books & increment existing cart item
+  PASS  [P2.3] View cart shows individual unit_price, item_subtotal & total_price == 99.00
+  PASS  [P2.3] Decrease cart item quantity (3 -> 2)
+  PASS  [P2.3] Remove item from cart (200) and repeat remove returns 404
+
+--- Part 2.4: Checkout Shopping Cart ---
+  PASS  [P2.4] Admin blocked from POST /checkout (403)
+  PASS  [P2.4] Empty cart checkout rejected (400)
+  PASS  [P2.4] Short credit card number rejected (422)
+  PASS  [P2.4] Card failing Luhn check rejected (422)
+  PASS  [P2.4] Expired credit card rejected (422)
+  PASS  [P2.4] Valid checkout succeeds (buying last copy 10 -> 0), clears cart & auto-triggers publisher reorder
+  PASS  [P2.4] Checkout with insufficient stock on 2nd item fails (400) and leaves 1st item stock & cart intact
+
+--- Part 2.5: View Past Orders ---
+  PASS  [P2.5] Admin blocked from GET /reports/sales/my (403)
+  PASS  [P2.5] Customer sees detailed past order (sale_id, date, card_last4, items with isbn/title, total_price)
+  PASS  [P2.5] Customer without completed sales sees empty list (no data leak)
+
+--- Part 2.6: Logout Clears Cart ---
+  PASS  [P2.6] POST /auth/logout wipes all items in customer's cart
+
+====================================================
+TOTAL: 77 passed, 0 failed
+====================================================
