@@ -112,6 +112,8 @@ async def mysql_error_handler(request: Request, exc: pymysql.MySQLError):
         return JSONResponse(status_code=400, content={"detail": column_error_message(msg, "is required.", "A required field is missing.")})
     if code == 1406:                               # Data too long
         return JSONResponse(status_code=400, content={"detail": column_error_message(msg, "is too long.", "One of the fields is too long.")})
+    if code == 1264:                               # Number too large for its column
+        return JSONResponse(status_code=400, content={"detail": column_error_message(msg, "is out of range.", "One of the numbers is out of range.")})
     if code == 1265:                               # Invalid ENUM / truncated value
         return JSONResponse(status_code=400, content={"detail": "One or more fields have an invalid value."})
 
