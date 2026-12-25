@@ -54,10 +54,20 @@
               <p class="eyebrow">The collection</p>
               <h2>On the shelves</h2>
             </div>
-            <label class="search-box">
-              <span aria-hidden="true">⌕</span>
-              <input id="search-input" type="search" placeholder="Title, author, ISBN, publisher or category" aria-label="Search books by title, author, ISBN, publisher or category" />
-            </label>
+            <div class="catalog-controls">
+              <select id="category-filter" class="filter-select" aria-label="Filter by category">
+                <option value="">All categories</option>
+                <option value="Science">Science</option>
+                <option value="Art">Art</option>
+                <option value="Religion">Religion</option>
+                <option value="History">History</option>
+                <option value="Geography">Geography</option>
+              </select>
+              <label class="search-box">
+                <span aria-hidden="true">⌕</span>
+                <input id="search-input" type="search" placeholder="Title, author, ISBN or publisher" aria-label="Search books by title, author, ISBN or publisher" />
+              </label>
+            </div>
           </div>
           <div id="catalog-message" class="notice hidden" role="status"></div>
           <div id="book-grid" class="book-grid" aria-live="polite"></div>

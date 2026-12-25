@@ -19,6 +19,7 @@ const state = {
   // This will hold the inventory data for the admin panel
   inventory: [],
   inventorySearch: "",
+  inventoryCategory: "",
   inventoryTimer: null,
   editingIsbn: null, 
 };
@@ -134,18 +135,21 @@ function renderBooks(books) {
   }).join("");
 }
 
-async function loadBooks(search = "") {
+async function loadBooks(search = $("#search-input")?.value.trim() || "", category = $("#category-filter")?.value || "") {
   const message = $("#catalog-message");
   message.classList.add("hidden");
   $("#book-grid").innerHTML = '<div class="empty-state">Looking through the shelves…</div>';
   if (PREVIEW_ADMIN) {
     const query = search.toLowerCase();
-    state.books = previewBooks.filter((book) => !query || book.title.toLowerCase().includes(query) || book.isbn.includes(query));
+    state.books = previewBooks.filter((book) => (!query || book.title.toLowerCase().includes(query) || book.isbn.includes(query)) && (!category || book.category_name === category));
     renderBooks(state.books);
     return;
   }
   try {
-    const query = search ? `?search=${encodeURIComponent(search)}` : "";
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (category) params.set("category", category);
+    const query = params.toString() ? `?${params}` : "";
     state.books = await api(`/books${query}`);
     renderBooks(state.books);
   } catch (error) {
@@ -260,9 +264,13 @@ async function loadInventory() {
       <div class="panel-toolbar">
         <h2>Book inventory</h2>
         <div class="toolbar-actions">
+          <select id="inventory-category" class="filter-select" aria-label="Filter inventory by category" ${PREVIEW_ADMIN ? "disabled" : ""}>
+            <option value="">All categories</option>
+            ${["Science", "Art", "Religion", "History", "Geography"].map((cat) => `<option value="${cat}" ${state.inventoryCategory === cat ? "selected" : ""}>${cat}</option>`).join("")}
+          </select>
           <label class="search-box">
             <span aria-hidden="true">⌕</span>
-            <input id="inventory-search" type="search" placeholder="Title, ISBN, author, publisher or category" aria-label="Search the inventory" value="${safe(state.inventorySearch)}" ${PREVIEW_ADMIN ? "disabled" : ""} />
+            <input id="inventory-search" type="search" placeholder="Title, ISBN, author or publisher" aria-label="Search the inventory" value="${safe(state.inventorySearch)}" ${PREVIEW_ADMIN ? "disabled" : ""} />
           </label>
           <button class="button button-dark" id="new-book-button" ${PREVIEW_ADMIN ? "disabled" : ""}>Add a book</button>
         </div>
@@ -272,7 +280,7 @@ async function loadInventory() {
         <tbody id="inventory-rows"></tbody>
       </table></div>`;
 
-    if (state.inventorySearch && !PREVIEW_ADMIN) await searchInventory(state.inventorySearch);
+    if ((state.inventorySearch || state.inventoryCategory) && !PREVIEW_ADMIN) await searchInventory(state.inventorySearch, state.inventoryCategory);
     else renderInventoryRows(books);
   } catch (error) {
     panel.innerHTML = `<div class="empty-panel">${safe(error.message)}</div>`;
@@ -284,7 +292,7 @@ function renderInventoryRows(books) {
   const body = $("#inventory-rows");
   if (!body) return;
   if (!books.length) {
-    body.innerHTML = `<tr><td colspan="6">${state.inventorySearch ? "No books match that search." : "No books have been added yet."}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="6">${state.inventorySearch || state.inventoryCategory ? "No books match that filter." : "No books have been added yet."}</td></tr>`;
     return;
   }
   const disabled = PREVIEW_ADMIN ? "disabled" : "";
@@ -306,10 +314,15 @@ function renderInventoryRows(books) {
   }).join("");
 }
 
-async function searchInventory(query) {
+async function searchInventory(query = state.inventorySearch, category = state.inventoryCategory) {
   state.inventorySearch = query;
+  state.inventoryCategory = category;
   try {
-    const books = query ? await api(`/books?search=${encodeURIComponent(query)}`) : await api("/books");
+    const params = new URLSearchParams();
+    if (query) params.set("search", query);
+    if (category) params.set("category", category);
+    const qs = params.toString() ? `?${params}` : "";
+    const books = await api(`/books${qs}`);
     renderInventoryRows(books);
   } catch (error) {
     showToast(error.message);
@@ -721,12 +734,17 @@ $("#search-input").addEventListener("input", (event) => {
   window.clearTimeout(state.searchTimer);
   state.searchTimer = window.setTimeout(() => loadBooks(event.target.value.trim()), 250);
 });
+$("#category-filter").addEventListener("change", () => loadBooks());
 
 // The inventory panel is redrawn on every load, so listen on the panel itself rather than on the search box, and redraw only the table rows while typing.
 $("#admin-inventory").addEventListener("input", (event) => {
   if (event.target.id !== "inventory-search") return;
   window.clearTimeout(state.inventoryTimer);
-  state.inventoryTimer = window.setTimeout(() => searchInventory(event.target.value.trim()), 250);
+  state.inventoryTimer = window.setTimeout(() => searchInventory(event.target.value.trim(), state.inventoryCategory), 250);
+});
+$("#admin-inventory").addEventListener("change", (event) => {
+  if (event.target.id !== "inventory-category") return;
+  searchInventory(state.inventorySearch, event.target.value);
 });
 
 $("#auth-form").addEventListener("submit", async (event) => {
